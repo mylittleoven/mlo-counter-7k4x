@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>My Little Oven - Staff Counter</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Cormorant+Garamond:wght@500;600;700&family=Noto+Sans+Tamil:wght@400;600;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<style>
+:root{
+  --plum:#4A1426; --plum2:#2A0A14; --plum3:#6B1D36;
+  --gold:#C99A3E; --gold2:#F1D68A; --gold-deep:#8A6420;
+  --ivory:#FBF5EA; --ink:#2A1420; --mute:#7A5A4A; --line:#E6CF9C;
+  --ok:#2E6B47; --err:#9B1C1C;
+}
+*{box-sizing:border-box}
+html{background:var(--plum2)}
+body{
+  margin:0; color:var(--ink); min-height:100vh;
+  font-family:'Cormorant Garamond','Noto Sans Tamil',Georgia,serif; font-size:16px; line-height:1.4;
+  padding:0 max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px));
+  background-color:var(--plum);
+  background-image:radial-gradient(circle at 50% 0%, rgba(241,214,138,.18), transparent 60%),
+    radial-gradient(rgba(241,214,138,.16) 1px, transparent 1.2px);
+  background-size:auto, 24px 24px; background-attachment:fixed;
+}
+.top{margin:0 calc(-1*max(16px,env(safe-area-inset-left,0px))) 16px;padding:18px 16px 16px;text-align:center;color:var(--gold2);
+  background:linear-gradient(180deg,#6B1D36,var(--plum));border-bottom:2px solid var(--gold);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+h1,h2{font-family:Cinzel,'Noto Sans Tamil',serif;margin:0;font-weight:600}
+h1{font-size:18px;letter-spacing:2px;text-transform:uppercase}
+.sub{font-family:'Noto Sans Tamil',sans-serif;font-size:12.5px;color:#E9D3A8;margin-top:4px}
+.box{background:var(--ivory);border:1px solid var(--gold);border-radius:14px;padding:16px;max-width:480px;margin:0 auto 14px;
+  box-shadow:0 0 0 4px var(--plum),0 0 0 5px rgba(201,154,62,.55),0 14px 30px rgba(0,0,0,.35)}
+label{display:block;font-weight:700;font-size:14px;color:var(--plum);margin:12px 0 4px}
+input{width:100%;font:inherit;font-size:17px;padding:10px 12px;border:1px solid #D9BE86;border-radius:8px;background:#fff;color:var(--ink)}
+input:focus{outline:2px solid var(--gold);outline-offset:1px}
+button{font-family:Cinzel,'Noto Sans Tamil',serif;font-weight:600;font-size:15px;letter-spacing:1px;
+  background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--plum2);border:1px solid var(--gold-deep);border-radius:8px;
+  padding:12px 16px;width:100%;margin-top:14px;cursor:pointer;box-shadow:0 3px 8px rgba(74,20,38,.25)}
+button:disabled{opacity:.5;cursor:default}
+button.link{background:none;border:0;box-shadow:none;color:var(--plum3);text-decoration:underline;width:auto;font-size:13px;padding:6px;margin-top:4px;
+  font-family:'Noto Sans Tamil',sans-serif;font-weight:600;letter-spacing:0}
+.msg{min-height:20px;margin-top:8px;font-size:15px;font-weight:700;color:var(--err);text-align:center;font-family:'Noto Sans Tamil',sans-serif}
+.hidden{display:none!important}
+.step{font-family:Cinzel,serif;font-size:14px;color:var(--plum);text-align:center;letter-spacing:1px;margin-bottom:10px}
+video{width:100%;border-radius:12px;background:#000;display:block}
+.cust{border:1px solid var(--gold);border-radius:10px;padding:10px 12px;background:#fff9ee;margin-bottom:4px}
+.cname{font-family:Cinzel,serif;font-size:17px;color:var(--plum)}
+.cbal{font-size:14px;color:var(--mute);font-family:'Noto Sans Tamil',sans-serif}
+.preview{margin-top:12px;padding:10px 12px;border-radius:10px;background:#fff;border:1px dashed var(--gold);font-size:15px;line-height:1.7;font-family:'Noto Sans Tamil',sans-serif}
+.preview b{font-family:Cinzel,serif;color:var(--plum)}
+.done{font-family:Cinzel,serif;font-size:18px;color:var(--ok);text-align:center;margin-bottom:8px;letter-spacing:1px}
+.hist{font-size:14px;color:var(--mute);font-family:'Noto Sans Tamil',sans-serif}
+.logrow{font-size:14px;padding:6px 0;border-bottom:1px solid var(--line);font-family:'Noto Sans Tamil',sans-serif}
+.logtitle{font-family:Cinzel,serif;font-size:14px;color:var(--plum);letter-spacing:1px;margin:0 0 6px}
+.reset{margin-top:6px}
+.reset label{margin-top:8px}
+.foot{text-align:center;margin-top:10px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <h1>My Little Oven · Staff</h1>
+  <div class="sub">Reward Points Counter</div>
+</div>
+
+<section id="login" class="box hidden">
+  <h2 style="font-size:17px;text-align:center;color:var(--plum)">Staff Login</h2>
+  <label for="sid">Staff ID</label>
+  <input id="sid" autocomplete="username" autocapitalize="none" placeholder="staff1">
+  <label for="spin">PIN (6 இலக்கம்)</label>
+  <input id="spin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password">
+  <button id="slogin" type="button">Login · உள்நுழை</button>
+  <div id="lmsg" class="msg"></div>
+</section>
+
+<section id="main" class="hidden">
+  <div id="scan-box" class="box">
+    <div class="step">CUSTOMER QR-ஐ SCAN பண்ணுங்க</div>
+    <video id="video" playsinline muted></video>
+    <canvas id="frame" class="hidden"></canvas>
+    <div id="smsg" class="msg"></div>
+  </div>
+
+  <div id="bill-box" class="box hidden">
+    <div id="form-part">
+      <div class="cust">
+        <div id="cname" class="cname">—</div>
+        <div id="cbal" class="cbal"></div>
+      </div>
+      <label for="billamt">பில் தொகை (₹)</label>
+      <input id="billamt" type="number" inputmode="numeric" min="1">
+      <label for="usepts">பாயிண்ட் பயன்படுத்த</label>
+      <input id="usepts" type="number" inputmode="numeric" min="0" value="0">
+      <div id="preview" class="preview"></div>
+      <button id="save" type="button" disabled>பில் சேமி · Save bill</button>
+      <button id="cancel" type="button" class="link">ரத்து · Cancel</button>
+      <div id="bmsg" class="msg"></div>
+    </div>
+    <div id="result" class="hidden">
+      <div class="done">✓ பில் பதிவாச்சு</div>
+      <div id="rbody" class="preview"></div>
+      <button id="next" type="button">அடுத்த customer · Next</button>
+    </div>
+  </div>
+
+  <div class="box reset">
+    <h2 class="logtitle">PIN மாத்த (Customer)</h2>
+    <label for="rphone">Customer phone number</label>
+    <input id="rphone" type="tel" inputmode="numeric" maxlength="10" placeholder="10 digit number">
+    <label for="rpin">புது PIN (6 இலக்கம்)</label>
+    <input id="rpin" type="password" inputmode="numeric" maxlength="6" placeholder="6 digit PIN">
+    <button id="resetbtn" type="button">PIN மாத்து</button>
+    <div id="rmsg" class="msg"></div>
+  </div>
+
+  <div class="box">
+    <h2 class="logtitle">சமீபத்திய பில்கள்</h2>
+    <div id="log"></div>
+  </div>
+
+  <div class="foot">
+    <button id="slogout" type="button" class="link">Logout · வெளியேறு</button>
+  </div>
+</section>
+
+<script>
+const SUPABASE_URL = 'https://jbgyutvambsvoqexfcso.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_AyumiU4sF2bM-xuqWQmphg_jYRwC-pO';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const $ = (id) => document.getElementById(id);
+
+let customer = null, stream = null, rafId = null;
+
+function show(id) {
+  $('login').classList.toggle('hidden', id !== 'login');
+  $('main').classList.toggle('hidden', id !== 'main');
+}
+
+async function isStaff() {
+  const { error } = await sb.rpc('staff_lookup_token', { p_token: 'check' });
+  return !(error && /staff/i.test(error.message));
+}
+
+$('slogin').addEventListener('click', async () => {
+  const id = $('sid').value.trim().toLowerCase();
+  const pin = $('spin').value.trim();
+  if (!id || !/^\d{6}$/.test(pin)) { $('lmsg').textContent = 'Staff ID, 6 இலக்க PIN போடுங்க'; return; }
+  $('slogin').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: id + '@mlo.local', password: pin });
+  $('slogin').disabled = false;
+  if (error) { $('lmsg').textContent = 'ID அல்லது PIN தவறு'; return; }
+  if (!(await isStaff())) {
+    await sb.auth.signOut();
+    $('lmsg').textContent = 'இந்த account staff இல்ல';
+    return;
+  }
+  $('lmsg').textContent = '';
+  enterMain();
+});
+
+function enterMain() { show('main'); loadLog(); startScan(); }
+
+function showScan() {
+  $('bill-box').classList.add('hidden');
+  $('result').classList.add('hidden');
+  $('scan-box').classList.remove('hidden');
+  $('smsg').textContent = '';
+  customer = null;
+}
+
+function stopScan() {
+  if (rafId) cancelAnimationFrame(rafId);
+  rafId = null;
+  if (stream) { stream.getTracks().forEach((t) => t.stop()); stream = null; }
+}
+
+async function startScan() {
+  stopScan();
+  showScan();
+  let s;
+  try {
+    s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+  } catch (e) {
+    $('smsg').textContent = 'Camera திறக்க முடியல. Browser-ல camera அனுமதி கொடுங்க.';
+    return;
+  }
+  stream = s;
+  const v = $('video');
+  v.srcObject = s;
+  await v.play();
+  const c = $('frame');
+  const ctx = c.getContext('2d', { willReadFrequently: true });
+  const tick = () => {
+    if (v.readyState === v.HAVE_ENOUGH_DATA) {
+      c.width = v.videoWidth; c.height = v.videoHeight;
+      ctx.drawImage(v, 0, 0, c.width, c.height);
+      const img = ctx.getImageData(0, 0, c.width, c.height);
+      const code = jsQR(img.data, img.width, img.height, { inversionAttempts: 'dontInvert' });
+      if (code && code.data) { stopScan(); onToken(code.data); return; }
+    }
+    rafId = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+async function onToken(token) {
+  $('smsg').textContent = 'Customer தகவல் எடுக்கிறேன்...';
+  const { data, error } = await sb.rpc('staff_lookup_token', { p_token: token });
+  if (error || !data || !data.length) {
+    $('smsg').textContent = 'QR தவறு அல்லது காலாவதி ஆகிடுச்சு. Customer மறுபடி QR காட்டட்டும்.';
+    startScan();
+    return;
+  }
+  customer = { token, name: data[0].customer_name || 'Customer', balance: data[0].balance };
+  $('cname').textContent = customer.name;
+  $('cbal').textContent = 'இருக்கும் பாயிண்ட்: ' + customer.balance;
+  $('scan-box').classList.add('hidden');
+  $('bill-box').classList.remove('hidden');
+  $('form-part').classList.remove('hidden');
+  $('result').classList.add('hidden');
+  $('billamt').value = ''; $('usepts').value = '0';
+  $('bmsg').textContent = '';
+  updatePreview();
+  $('billamt').focus();
+}
+
+// Same rules as the database: 5% earn on paid amount, min 50 to redeem, max 50% of bill
+function calc() {
+  const amt = parseInt($('billamt').value, 10) || 0;
+  const use = Math.max(parseInt($('usepts').value, 10) || 0, 0);
+  const bal = customer ? customer.balance : 0;
+  const cap = Math.floor(amt / 2);
+  let err = '';
+  if (use > 0) {
+    if (bal < 50) err = 'ரெடீம் பண்ண குறைந்தது 50 பாயிண்ட் வேணும்';
+    else if (use > bal) err = 'பாயிண்ட் போதாது';
+    else if (use > cap) err = 'ஒரு பில்லுக்கு அதிகபட்சம் ' + cap + ' பாயிண்ட் (பில்லில் 50%)';
+  }
+  const applied = err ? 0 : use;
+  const paid = amt - applied;
+  const earn = Math.floor(Math.max(paid, 0) * 0.05);
+  return { amt, use: applied, paid, earn, err, bal };
+}
+
+function updatePreview() {
+  const r = calc();
+  $('preview').innerHTML = r.amt <= 0 ? '' :
+    '<div>பாயிண்ட் பயன்பாடு: <b>' + r.use + '</b> (₹' + r.use + ')</div>' +
+    '<div>Customer pay: <b>₹' + r.paid + '</b></div>' +
+    '<div>சேர்கிற பாயிண்ட்: <b>+' + r.earn + '</b></div>' +
+    '<div>புதிய balance: <b>' + (r.bal - r.use + r.earn) + '</b></div>' +
+    (r.err ? '<div class="msg">' + r.err + '</div>' : '');
+  $('save').disabled = !!r.err || r.amt <= 0;
+}
+
+['billamt', 'usepts'].forEach((id) => $(id).addEventListener('input', updatePreview));
+$('cancel').addEventListener('click', () => startScan());
+$('next').addEventListener('click', () => startScan());
+
+$('save').addEventListener('click', async () => {
+  const r = calc();
+  if (!customer || r.err || r.amt <= 0) return;
+  $('save').disabled = true;
+  $('bmsg').textContent = '';
+  const { data, error } = await sb.rpc('checkout', {
+    p_token: customer.token, p_bill_amount: r.amt, p_points_use: r.use
+  });
+  if (error) {
+    $('bmsg').textContent = error.message;
+    $('save').disabled = false;
+    return;
+  }
+  const d = data[0];
+  $('form-part').classList.add('hidden');
+  $('result').classList.remove('hidden');
+  $('rbody').innerHTML =
+    '<div>பில் எண்: <b>' + d.bill_number + '</b></div>' +
+    '<div>Customer pay: <b>₹' + d.paid + '</b></div>' +
+    '<div>பயன்படுத்தியது: <b>' + d.points_used + '</b></div>' +
+    '<div>சேர்ந்தது: <b>+' + d.points_earned + '</b></div>' +
+    '<div>புதிய balance: <b>' + d.new_balance + '</b></div>';
+  loadLog();
+});
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function loadLog() {
+  const { data } = await sb.from('bills')
+    .select('bill_no, bill_amount, paid_amount, points_used, points_earned, created_at')
+    .order('created_at', { ascending: false }).limit(20);
+  if (!data || !data.length) { $('log').innerHTML = '<div class="hist">இன்னும் பில் இல்ல</div>'; return; }
+  $('log').innerHTML = data.map((b) => {
+    const t = new Date(b.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const used = b.points_used ? ' · -' + b.points_used : '';
+    return '<div class="logrow"><b>' + esc(b.bill_no) + '</b> · ₹' + b.bill_amount +
+           ' (pay ₹' + b.paid_amount + ') · +' + b.points_earned + used + ' · ' + t + '</div>';
+  }).join('');
+}
+
+$('resetbtn').addEventListener('click', async () => {
+  const phone = $('rphone').value.replace(/\D/g, '');
+  const pin = $('rpin').value.trim();
+  if (phone.length !== 10) { $('rmsg').textContent = 'Phone number 10 இலக்கம் போடுங்க'; return; }
+  if (!/^\d{6}$/.test(pin)) { $('rmsg').textContent = 'புது PIN 6 இலக்கம் போடுங்க'; return; }
+  $('resetbtn').disabled = true;
+  const { data, error } = await sb.rpc('staff_reset_pin', { p_phone: phone, p_new_pin: pin });
+  $('resetbtn').disabled = false;
+  if (error) { $('rmsg').textContent = error.message; return; }
+  $('rmsg').style.color = '#2E6B47';
+  $('rmsg').textContent = (data || 'PIN மாத்தியாச்சு') + '. கஸ்டமருக்கு புது PIN சொல்லுங்க.';
+  $('rpin').value = '';
+});
+
+$('slogout').addEventListener('click', async () => {
+  stopScan();
+  await sb.auth.signOut();
+  show('login');
+});
+
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (session) {
+    if (await isStaff()) { enterMain(); return; }
+    await sb.auth.signOut();
+  }
+  show('login');
+})();
+</script>
+</body>
+</html>
